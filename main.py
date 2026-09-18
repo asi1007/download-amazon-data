@@ -15,6 +15,7 @@ from py_src.infrastructure.api.sp_api_inventory_repository import SpApiInventory
 from py_src.infrastructure.api.finances_repository import FinancesRepository
 from py_src.infrastructure.api.orders_report_repository import OrdersReportRepository
 from py_src.infrastructure.api.ads_credentials_loader import load_ads_credentials
+from py_src.infrastructure.api.amazon_short_url_resolver import AmazonShortUrlResolver
 from py_src.infrastructure.api.ads_units_repository import AdsUnitsRepository
 from py_src.infrastructure.sheets.realtime_sales_sheet import RealtimeSalesSheet
 from sales_data.infrastructure.sheets.repository import SheetsSalesRepository
@@ -25,6 +26,7 @@ from sales_data.infrastructure.sheets.ad_sales_sheet import AdSalesSheet
 from sales_data.infrastructure.sheets.unit_cost_reader import UnitCostReader
 from sales_data.infrastructure.sheets.product_index_reader import ProductIndexReader
 from py_src.infrastructure.sheets.fee_gap_sheet import FeeGapSheet
+from py_src.infrastructure.sheets.rival_price_sheet import RivalPriceSheet
 from sales_data.infrastructure.sheets.rank_sheet import RankSheet
 from sales_data.infrastructure.sheets.gradient_rules import GradientRules
 from sales_data.infrastructure.sheets.retry import retry_on_transient_error
@@ -38,6 +40,8 @@ from py_src.usecases.update_inventory_status import UpdateInventoryStatusUseCase
 from py_src.usecases.update_ad_sales import UpdateAdSalesUseCase
 from py_src.usecases.update_actual_gross_profit import UpdateActualGrossProfitUseCase
 from py_src.usecases.update_category_ranks import UpdateCategoryRanksUseCase
+from py_src.usecases.rival_price_updates import SkippedRow
+from py_src.usecases.update_rival_prices import UpdateRivalPricesUseCase
 
 ADS_ENV_PATH = Path(__file__).resolve().parents[1] / "dwld-ad-data" / ".env"
 
@@ -245,6 +249,38 @@ def update_category_ranks() -> None:
         )
 
 
+def update_rival_prices() -> None:
+    import sys
+
+    load_dotenv()
+    authenticator = _create_authenticator()
+    authenticator.authenticate()
+    spreadsheet = _open_spreadsheet()
+    usecase = UpdateRivalPricesUseCase(
+        sheet=RivalPriceSheet(worksheet=spreadsheet.worksheet("売上/日")),
+        resolver=AmazonShortUrlResolver(),
+        price_repository=SpApiPriceRepository(authenticator=authenticator),
+    )
+    dry_run = "--dry-run" in sys.argv
+    result = usecase.execute(dry_run=dry_run)
+    print(
+        f"ライバル価格を {result.cells_written} セル"
+        f"{'更新します（--dry-run のため書き込んでいません）' if dry_run else '更新しました'}"
+        f"（対象 {result.rows_checked} 行）"
+    )
+    for skipped in result.skipped:
+        print(f"{skipped.row}行目は書き換えませんでした: {_skip_reason(skipped)}")
+
+
+def _skip_reason(skipped: SkippedRow) -> str:
+    reasons: list[str] = []
+    if skipped.unresolved_urls:
+        reasons.append(f"ASINが取れないURL {', '.join(skipped.unresolved_urls)}")
+    if skipped.asins_without_price:
+        reasons.append(f"出品が無いASIN {', '.join(skipped.asins_without_price)}")
+    return " / ".join(reasons)
+
+
 def _rank_target_date() -> date:
     import sys
 
@@ -269,5 +305,7 @@ if __name__ == "__main__":
         update_actual_gross_profit()
     elif len(sys.argv) > 1 and sys.argv[1] == "ranks":
         update_category_ranks()
+    elif len(sys.argv) > 1 and sys.argv[1] == "rival-prices":
+        update_rival_prices()
     else:
         main()

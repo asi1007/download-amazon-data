@@ -85,6 +85,7 @@ SP-API credentials を更新したら Script Properties も必ず更新する
 | `ads` | `UpdateAdSalesUseCase` | 広告経由の売上個数と広告費を「売上/日」のラベル行へ書く（直近14日を毎日上書き）|
 | `finances` | `UpdateActualGrossProfitUseCase` | 粗利益を実測手数料で上書きし、見積との差を「手数料乖離」へ出す（直近14日）|
 | `ranks` | `UpdateCategoryRanksUseCase` | カテゴリ順位を「売上/日」の順位行へ書く（`--date` で日付指定）|
+| `rival-prices` | `UpdateRivalPricesUseCase` | ライバルURL のいまのカート価格を「売上/日」の**ライバル価格**列へ書く（`--dry-run` あり）|
 
 実行例:
 ```bash
@@ -451,6 +452,55 @@ FBA 318円・販売手数料 189円。見積の189円は「1,149円 × 15% × 1.
 再実装せずに済む。旧「カテゴリランキング」シート（gid `533865782`）は履歴を売上/日 へ
 移してから削除した（8/24〜9/8 の16日分・1136セル）。
 
+## ライバル価格（v0.54.0〜）
+
+`main.py rival-prices`（毎日 10:20、`com.automation.download-amazon-data-rival-prices`）が
+売上/日 の **ライバルURL** 列にある商品の**いまのカート価格**を取り、**ライバル価格** 列へ書く。
+
+1つのセルに URL が複数入るので、**改行で区切って1本ずつ扱い、価格も同じ並び順で改行区切りにする**。
+実データには3本入っている行もあるため、本数は固定していない。
+
+- **価格は `competitivePrice` ではなく `items/{asin}/offers` から取る。** 他社商品では
+  `competitivePrice` の `CompetitivePrices` が空で返ることが多い（実データで確認）。
+  offers なら実データ25件すべてでカート価格が取れた
+- **offers は 20 件ずつの batch（`/batches/products/pricing/v0/itemOffers`）で叩く。**
+  1 ASIN ずつだと `SpApiAuthenticator` が毎リクエスト2秒待つため 82 件で 150 秒かかった。
+  **実測のレート制限は 0.1 req/sec（10秒に1回）** なので、バッチの間は10秒空ける
+- **ASIN は `body.payload` ではなく `request.Asin`（リクエストの写し）から引く。**
+  個別レスポンスが失敗すると payload が空になり、並び順に頼ると以降の価格が別の商品へずれる
+- **個別レスポンスの 400/404 だけをスキップする。** 429 や 403 を「価格が取れなかった ASIN」と
+  して飛ばすと、待てば取れたはずの商品が黙って古い値のまま残る（`SpApiBatchItemError`）
+- **`ListingPrice` を使う。** `LandedPrice` はポイント分を引いた額で、商品ページの表示価格と食い違う
+- **カートが付いていない商品は最安値（`LowestPrices`）で代える**
+- **1本でも価格が取れなかった行は書き換えない。** 位置がずれた値を混ぜるより、古い値を残して
+  標準出力に理由（出品が無い ASIN / ASIN が取れない URL）を出すほうが後から直せる
+- **対象行があるのに価格が1件も取れなければ `EmptyRivalPricesError` で落とす。** 認可切れや
+  API 障害を「全行スキップ」として正常終了させると、launchd の失敗通知が鳴らないまま
+  古い価格が残り続ける
+- **値が変わらない行は書かない**（クォータ節約）。書式だけ違う手入力（`699`）は `¥699` に揃える
+- **`RAW` で書く。** この列は `¥699` という**文字列**で運用されている（`FORMULA` で読んでも
+  `¥699` が返る）。`USER_ENTERED` だと1件のときだけ通貨数値になり、複数件（改行区切り）と型が食い違う
+- **隣の「ライバルセール」列は触らない。** あちらは手入力で、「無し」「無印安く出してきて厳しいかも」
+  のようなメモも入っている
+
+### 短縮URL（amzn.asia）は Location ヘッダだけ見る
+
+ライバルURL の多くは共有用の短縮URL で、ASIN が URL に含まれない。`AmazonShortUrlResolver` が
+転送先から ASIN を取る。**既定の User-Agent だと 503 が返る**のでブラウザのものを送る。
+
+- **転送を追従させない（`allow_redirects=False`）。** 追従すると商品ページ本体まで落ちてきて
+  **1本あたり 1.6〜2.5MB・約2秒**かかる。`Location` ヘッダだけ見れば **0.15 秒**で済む
+  （36本で 70秒 → 5秒）。追従版では弾かれていた URL が、軽いリクエストにしたら通るようにもなった
+- 転送先に ASIN が無いときだけ次をたどる（上限3回）
+
+解けなかった URL は結果に入れない。呼び出し側が「その行は書き換えない」と判断できる。
+
+### ASIN はパスの `/dp/` 直後だけを見る
+
+クエリ文字列にも `crid=2Z4AUKC0DE` のような10桁の英数字が現れるため、素朴な
+`[A-Z0-9]{10}` では誤検出する。`/dp/` `/gp/product/` `/gp/aw/d/` の直後と、
+セルに ASIN が直書きされた行（実データに1件ある）だけを拾う。
+
 ## 広告経由の売上個数（v0.15.0〜）
 
 `main.py ads` が Amazon Ads の `spAdvertisedProduct` レポート（DAILY）から
@@ -501,6 +551,7 @@ FBA 318円・販売手数料 189円。見積の189円は「1,149円 × 15% × 1.
 | `com.automation.download-amazon-data-finances.plist` | `main.py finances`（粗利益を実測で上書き＋手数料乖離） | 毎日 3:00 |
 | `com.automation.download-amazon-data-inventory.plist` | `main.py inventory` | 毎日 23:00 |
 | `com.automation.update-weekly-sales.plist` | `main.py weekly` | 月曜 9:00 |
+| `com.automation.download-amazon-data-rival-prices.plist` | `main.py rival-prices`（ライバル価格） | 毎日 10:20 |
 
 **`today` と `daily` は 1:00 に重なるが、通常は衝突しない。** 0:00 の `today` 実行で当日列（今日）が
 先に最左へ作られ、1:00 の `daily` は昨日の列（既存の別列）を解決して書くため、書き込み先の列が
