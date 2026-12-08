@@ -135,3 +135,27 @@ class TestUpdateRivalPrices:
 
         assert result.cells_written == 2
         sheet.apply_updates.assert_not_called()
+
+
+def test_weekly_update_writes_sales_in_url_order_and_preserves_missing_rows() -> None:
+    sheet = _sheet()
+    urls = URL_VALUES.copy()
+    urls[4] += "\nhttps://www.amazon.co.jp/dp/B0RIVAL003"
+    sheet.read_grid_with_sales.return_value = (
+        (ASIN_VALUES, urls, PRICE_VALUES, PRICE_COLUMN), ([""] * 7, 10)
+    )
+    sales = Mock(return_value={"B0RIVAL003": 100, "B0RIVAL001": 50})
+
+    result = UpdateRivalPricesUseCase(
+        sheet=sheet,
+        resolver=_resolver({"https://amzn.asia/d/xxx": "B0RIVAL002"}),
+        price_repository=_prices({"B0RIVAL001": 699, "B0RIVAL003": 799, "B0RIVAL002": 749}),
+        fetch_monthly_sales=sales,
+    ).execute()
+
+    sales.assert_called_once_with(["B0RIVAL001", "B0RIVAL003", "B0RIVAL002"])
+    assert result.sales_cells_written == 1
+    assert [row.row for row in result.sales_skipped] == [7]
+    assert sheet.apply_updates.call_args.args[0][-1] == {
+        "range": "J5", "values": [["50\n100"]],
+    }

@@ -454,8 +454,9 @@ FBA 318円・販売手数料 189円。見積の189円は「1,149円 × 15% × 1.
 
 ## ライバル価格（v0.54.0〜）
 
-`main.py rival-prices`（毎日 10:20、`com.automation.download-amazon-data-rival-prices`）が
-売上/日 の **ライバルURL** 列にある商品の**いまのカート価格**を取り、**ライバル価格** 列へ書く。
+`main.py rival-prices --with-sales`（毎週月曜 10:20、`com.automation.download-amazon-data-rival-prices`）が
+売上/日 の **ライバルURL** 列にある商品の**いまのカート価格**を **ライバル価格** 列へ書く。
+`--with-sales` で Keepa の月販を **ライバル売れた数** 列へ更新する。URL と同順で改行区切りにし、月販が揃わない行は元の値を残す。
 
 1つのセルに URL が複数入るので、**改行で区切って1本ずつ扱い、価格も同じ並び順で改行区切りにする**。
 実データには3本入っている行もあるため、本数は固定していない。
@@ -551,7 +552,7 @@ FBA 318円・販売手数料 189円。見積の189円は「1,149円 × 15% × 1.
 | `com.automation.download-amazon-data-finances.plist` | `main.py finances`（粗利益を実測で上書き＋手数料乖離） | 毎日 3:00 |
 | `com.automation.download-amazon-data-inventory.plist` | `main.py inventory` | 毎日 23:00 |
 | `com.automation.update-weekly-sales.plist` | `main.py weekly` | 月曜 9:00 |
-| `com.automation.download-amazon-data-rival-prices.plist` | `main.py rival-prices`（ライバル価格） | 毎日 10:20 |
+| `com.automation.download-amazon-data-rival-prices.plist` | `main.py rival-prices --with-sales`（ライバル価格・月販） | 毎週月曜 10:20 |
 
 **`today` と `daily` は 1:00 に重なるが、通常は衝突しない。** 0:00 の `today` 実行で当日列（今日）が
 先に最左へ作られ、1:00 の `daily` は昨日の列（既存の別列）を解決して書くため、書き込み先の列が

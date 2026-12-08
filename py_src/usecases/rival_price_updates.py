@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Sequence
+from typing import Callable, Sequence
 
 from gspread.utils import rowcol_to_a1
 
@@ -45,7 +45,8 @@ def select_rows(
 
 
 def build_updates(
-    rows: Sequence[RivalRow], prices: dict[str, float], price_column: int
+    rows: Sequence[RivalRow], prices: dict[str, float] | dict[str, int], price_column: int,
+    formatter: Callable[[float], str] = format_price,
 ) -> tuple[list[dict], list[SkippedRow]]:
     updates = []
     skipped = []
@@ -61,7 +62,7 @@ def build_updates(
                 )
             )
             continue
-        value = PRICE_SEPARATOR.join(format_price(prices[link.asin]) for link in row.links)
+        value = PRICE_SEPARATOR.join(formatter(prices[link.asin]) for link in row.links)
         if value == row.current:
             continue
         updates.append(

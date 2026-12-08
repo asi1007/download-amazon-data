@@ -16,6 +16,7 @@ from py_src.infrastructure.api.finances_repository import FinancesRepository
 from py_src.infrastructure.api.orders_report_repository import OrdersReportRepository
 from py_src.infrastructure.api.ads_credentials_loader import load_ads_credentials
 from py_src.infrastructure.api.amazon_short_url_resolver import AmazonShortUrlResolver
+from py_src.infrastructure.api.keepa_monthly_sales import fetch_monthly_sales
 from py_src.infrastructure.api.ads_units_repository import AdsUnitsRepository
 from py_src.infrastructure.sheets.realtime_sales_sheet import RealtimeSalesSheet
 from sales_data.infrastructure.sheets.repository import SheetsSalesRepository
@@ -260,6 +261,7 @@ def update_rival_prices() -> None:
         sheet=RivalPriceSheet(worksheet=spreadsheet.worksheet("売上/日")),
         resolver=AmazonShortUrlResolver(),
         price_repository=SpApiPriceRepository(authenticator=authenticator),
+        fetch_monthly_sales=fetch_monthly_sales if "--with-sales" in sys.argv else None,
     )
     dry_run = "--dry-run" in sys.argv
     result = usecase.execute(dry_run=dry_run)
@@ -270,6 +272,12 @@ def update_rival_prices() -> None:
     )
     for skipped in result.skipped:
         print(f"{skipped.row}行目は書き換えませんでした: {_skip_reason(skipped)}")
+
+    if "--with-sales" in sys.argv:
+        print(
+            f"ライバル売れた数の更新{'予定' if dry_run else '済み'}: "
+            f"{result.sales_cells_written} セル（月販が揃わなかった行: {len(result.sales_skipped)}）"
+        )
 
 
 def _skip_reason(skipped: SkippedRow) -> str:
