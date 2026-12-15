@@ -95,6 +95,7 @@ class TestMainReadsCostsOnce:
         # しても UnitCostReader.read() は1度しか呼ばれないことを確認する。
         with (
             patch.object(backfill_daily_sales, "load_dotenv"),
+            patch.object(backfill_daily_sales, "spapi_credentials"),
             patch.object(backfill_daily_sales, "SpApiAuthenticator") as authenticator_cls,
             patch.object(backfill_daily_sales, "SpApiSalesRepository") as repository_cls,
             patch.object(backfill_daily_sales, "_open_spreadsheet") as open_spreadsheet,

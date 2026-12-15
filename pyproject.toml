@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "download-amazon-data"
-version = "0.55.0"
+version = "0.55.1"
 description = "Amazon SP-API リアルタイム売上モニタリング"
 requires-python = ">=3.12"
 
@@ -13,13 +13,7 @@ dependencies = [
     "gspread>=6.1.2",
     "oauth2client>=4.1.3",
     "python-dotenv>=1.0.1",
-    "sales-data",
 ]
-
-# 売上/日 の行構成と読み書きは automation 直下の共有ライブラリが持つ。
-# editable なので、ライブラリを直せば再インストールなしで反映される
-[tool.uv.sources]
-sales-data = { path = "../../shared/sales-data", editable = true }
 
 [project.optional-dependencies]
 dev = [
@@ -35,3 +29,6 @@ addopts = "-v --tb=short"
 # 共有ライブラリのパスを明示する。editable install の .pth は macOS の hidden
 # フラグが立つと Python 3.13+ の site に無視され、chflags で外しても数分で戻る
 pythonpath = [".", "../../shared/sales-data/src"]
+
+[tool.uv]
+package = false
