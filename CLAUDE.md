@@ -5,7 +5,7 @@ Amazon Selling Partner APIとGoogle Sheetsを統合し、売上、価格、在�
 
 ## 技術スタック
 - **GAS 側**: JavaScript (Google Apps Script), Jest, clasp
-- **Python 側**: Python 3.10+, gspread, oauth2client, python-dotenv, requests
+- **Python 側**: Pythonの要件は `pyproject.toml` を参照。 gspread, oauth2client, python-dotenv, requests
 - **スケジューラ**: launchd (`~/Library/LaunchAgents/com.automation.download-amazon-data*.plist`)
 
 ## 開発原則
@@ -87,16 +87,17 @@ SP-API credentials を更新したら Script Properties も必ず更新する
 | `ranks` | `UpdateCategoryRanksUseCase` | カテゴリ順位を「売上/日」の順位行へ書く（`--date` で日付指定）|
 | `rival-prices` | `UpdateRivalPricesUseCase` | ライバルURL のいまのカート価格を「売上/日」の**ライバル価格**列へ書く（`--dry-run` あり）|
 
-実行例:
+実行例（automation のルートから）
 ```bash
-cd /Users/wadaatsushi/Documents/automation/data-engineer/download-amazon-data
-.venv/bin/python main.py inventory
+uv run ops/setup_python.py data-engineer/download-amazon-data
+cd data-engineer/download-amazon-data
+uv run --locked python main.py inventory
 ```
 
 ## Python バックフィル用スクリプト
 - `backfill_daily_sales.py` — 任意日付の「売上/日」バックフィル（複数日対応、`batch_update` でクォータ回避）
   ```bash
-  .venv/bin/python backfill_daily_sales.py 2026-06-18 2026-06-19
+  uv run --locked python backfill_daily_sales.py 2026-06-18 2026-06-19
   ```
   - **同じ日付を再実行しても列は増えない**（既存列を見つけて上書きする）。取りこぼしの埋め直しに何度でも使える
   - **日付ごとに全 ASIN を1秒間隔で叩く。** 1日あたり約80秒かかるので、1か月分で40分見ておく
