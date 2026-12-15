@@ -1,6 +1,6 @@
 """ラベル行（広告経由 / 営業利益 / 粗利益 / 広告費）を ASIN 行の半分の高さにする。
 
-    .venv/bin/python apply_row_heights.py
+    uv run --locked python apply_row_heights.py
 """
 from __future__ import annotations
 import os

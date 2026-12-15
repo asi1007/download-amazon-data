@@ -11,7 +11,7 @@ def fetch_monthly_sales(asins: list[str]) -> dict[str, int]:
     research = Path(__file__).resolve().parents[5] / "marketar" / "research-tool"
     completed = subprocess.run(
         [
-            str(research / ".venv/bin/python"), str(research / "rival_metrics.py"),
+            "uv", "run", "--locked", "--project", str(research), "python", "rival_metrics.py",
             *asins, "--json", "--limit", str(len(asins)),
         ],
         cwd=research,

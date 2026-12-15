@@ -1,6 +1,6 @@
 """営業利益の行に数式を入れ直す。既存の日付列すべてが対象。
 
-    .venv/bin/python backfill_operating_profit.py [--days N]
+    uv run --locked python backfill_operating_profit.py [--days N]
 
 `--days N` を付けると直近 N 日分の列だけに絞る（既定は全列）。
 """

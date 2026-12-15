@@ -1,6 +1,6 @@
 """在庫日数の警告色を掛け直し、周辺のセルを普通の色に戻す。
 
-    .venv/bin/python apply_inventory_alerts.py
+    uv run --locked python apply_inventory_alerts.py
 """
 from __future__ import annotations
 import os

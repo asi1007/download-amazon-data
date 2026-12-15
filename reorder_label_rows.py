@@ -1,6 +1,6 @@
 """ラベル行の並びを ROW_LABELS_IN_ORDER に合わせる。
 
-    .venv/bin/python reorder_label_rows.py
+    uv run --locked python reorder_label_rows.py
 
 行ごと移動するので中身と書式は失われない。並びが既に正しければ何もしない。
 """

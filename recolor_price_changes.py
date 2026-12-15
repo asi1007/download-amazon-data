@@ -1,6 +1,6 @@
 """売上個数セルの背景を、記録済みの価格ノートから塗り直す。既存の日付列すべてが対象。
 
-    .venv/bin/python recolor_price_changes.py [--dry-run]
+    uv run --locked python recolor_price_changes.py [--dry-run]
 
 値上げ＝青、値下げ＝赤。変化なしのセルと、前日の価格ノートが無いセルは触らない。
 """

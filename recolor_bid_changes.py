@@ -1,6 +1,6 @@
 """広告単価を変えた日を、営業利益の行に文字色で残す。
 
-    .venv/bin/python recolor_bid_changes.py [--dry-run]
+    uv run --locked python recolor_bid_changes.py [--dry-run]
 
 **安くした＝青、高くした＝赤。** 商品価格の色分け（値上げ＝青／値下げ＝赤）とは
 逆の対応になる。広告費は下げるのが good、商品価格は上げるのが good だから。

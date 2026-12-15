@@ -1,6 +1,6 @@
 """広告経由・粗利益・広告費を折りたたむ（行グループ）。
 
-    .venv/bin/python apply_row_groups.py
+    uv run --locked python apply_row_groups.py
 
 たたんだ状態でも ASIN行（売上個数）と営業利益は見えたままになる。
 """
