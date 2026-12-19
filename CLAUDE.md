@@ -94,6 +94,13 @@ cd data-engineer/download-amazon-data
 uv run --locked python main.py inventory
 ```
 
+## 「売上/日」のFBA在庫
+
+「納品状況」には全コンディションの明細を残し、Amazon の `condition` を「コンディション」列に出力する。
+「売上/日」の `fba` 列は、同一ASINかつ `NewItem` の販売可能・受領中・転送中・処理中を合計する。
+SKUの命名規則は一定せず、売上側のSKUが空欄でも新品在庫がある。SKUの接頭辞や売上側のSKUとの一致で判定しない。
+新商品には既存の商品行から数式が引き継がれる。
+
 ## Python バックフィル用スクリプト
 - `backfill_daily_sales.py` — 任意日付の「売上/日」バックフィル（複数日対応、`batch_update` でクォータ回避）
   ```bash

@@ -18,6 +18,7 @@ HEADERS = [
     "転送中\n(pendingTransshipmentQuantity)",
     "処理中\n(fcProcessingQuantity)",
     "最終更新日時",
+    "コンディション",
 ]
 COLUMN_COUNT = len(HEADERS)
 
@@ -28,17 +29,7 @@ class InventorySheet:
 
     def write_inventory_data(self, summaries: list[InventorySummary]) -> None:
         timestamp = datetime.now(JST).strftime("%Y/%m/%d %H:%M:%S")
-        rows = [s.to_row(timestamp) for s in summaries]
-
-        self._worksheet.update("A1", [HEADERS])
-        self._clear_existing_rows()
-        if rows:
-            end_col_letter = chr(ord("A") + COLUMN_COUNT - 1)
-            self._worksheet.update(f"A2:{end_col_letter}{len(rows) + 1}", rows)
-
-    def _clear_existing_rows(self) -> None:
-        last_row = self._worksheet.row_count
-        if last_row < 2:
-            return
-        end_col_letter = chr(ord("A") + COLUMN_COUNT - 1)
-        self._worksheet.batch_clear([f"A2:{end_col_letter}{last_row}"])
+        rows = [HEADERS, *(s.to_row(timestamp) for s in summaries)]
+        # 旧明細の消去と新明細を一度に反映し、集計中に全商品が一時的にゼロになるのを防ぐ。
+        rows.extend([""] * COLUMN_COUNT for _ in range(self._worksheet.row_count - len(rows)))
+        self._worksheet.batch_update([{"range": "A1", "values": rows}], raw=True)

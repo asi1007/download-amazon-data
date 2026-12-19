@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 class InventorySummary:
     asin: str
     seller_sku: str
+    condition: str
     price: float | str
     fulfillable_quantity: int
     inbound_working_quantity: int
@@ -18,11 +19,15 @@ class InventorySummary:
 
     @classmethod
     def from_api_payload(cls, data: dict) -> "InventorySummary":
+        condition = data.get("condition")
+        if not isinstance(condition, str) or not condition.strip():
+            raise ValueError("FBA在庫のコンディションが取得できませんでした")
         details = data.get("inventoryDetails") or {}
         reserved = details.get("reservedQuantity") or {}
         return cls(
             asin=data.get("asin", ""),
             seller_sku=data.get("sellerSku", ""),
+            condition=condition.strip(),
             price="",
             fulfillable_quantity=details.get("fulfillableQuantity", 0),
             inbound_working_quantity=details.get("inboundWorkingQuantity", 0),
@@ -51,4 +56,5 @@ class InventorySummary:
             self.pending_transshipment_quantity,
             self.fc_processing_quantity,
             timestamp,
+            self.condition,
         ]
